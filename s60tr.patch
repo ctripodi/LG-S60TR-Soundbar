@@ -1,0 +1,26 @@
+--- a/custom_components/lg_us60tr/const.py
++++ b/custom_components/lg_us60tr/const.py
+@@ -3,10 +3,10 @@
+ from datetime import timedelta
+ 
+ DOMAIN = "lg_us60tr"
+-DEFAULT_CHANNELS = (2, 1)
+-DEFAULT_NAME = "LG US70TR Soundbar"
++DEFAULT_CHANNELS = (6, 2, 1)
++DEFAULT_NAME = "LG S60TR Soundbar"
+ MANUFACTURER = "LG Electronics"
+-MODEL = "US70TR (D0)"
++MODEL = "S60TR"
+ CONNECT_TIMEOUT = 8.0
+ COMMAND_TIMEOUT = 3.0
+ UPDATE_INTERVAL = timedelta(seconds=30)
+--- a/custom_components/lg_us60tr/core/state.py
++++ b/custom_components/lg_us60tr/core/state.py
+@@ -45,6 +45,7 @@
+     0x40: InputSource.USB,
+     0xC0: InputSource.HDMI_IN,
+     0xD0: InputSource.OPTICAL_HDMI_ARC,
++    0xC3: InputSource.OPTICAL_HDMI_ARC,
+ }
+ 
+ 
