@@ -122,12 +122,14 @@ class LinuxRFCOMMTransport:
         except BlockingIOError:
             return b""
         except (OSError, ValueError) as error:
+            if not self._mark_disconnected(candidate):
+                raise TransportDisconnected("RFCOMM socket is no longer active") from error
             _LOGGER.exception("RFCOMM receive failed")
-            self._mark_disconnected(candidate)
             raise TransportDisconnected("RFCOMM receive failed") from error
         if not data:
+            if not self._mark_disconnected(candidate):
+                raise TransportDisconnected("RFCOMM socket is no longer active")
             _LOGGER.warning("Soundbar closed the RFCOMM channel")
-            self._mark_disconnected(candidate)
             raise TransportDisconnected("RFCOMM peer closed the channel")
         return data
 
@@ -155,12 +157,14 @@ class LinuxRFCOMMTransport:
             except TransportError:
                 raise
             except (OSError, ValueError) as error:
+                if not self._mark_disconnected(candidate):
+                    raise TransportDisconnected("RFCOMM socket is no longer active") from error
                 _LOGGER.exception("RFCOMM write failed")
-                self._mark_disconnected(candidate)
                 raise TransportDisconnected("RFCOMM write failed") from error
             if sent == 0:
+                if not self._mark_disconnected(candidate):
+                    raise TransportDisconnected("RFCOMM socket is no longer active")
                 _LOGGER.warning("Soundbar closed the RFCOMM channel during a write")
-                self._mark_disconnected(candidate)
                 raise TransportDisconnected("RFCOMM peer closed the channel")
             remaining_data = remaining_data[sent:]
 
@@ -190,9 +194,12 @@ class LinuxRFCOMMTransport:
             raise TransportDisconnected("RFCOMM channel is not open")
         return candidate
 
-    def _mark_disconnected(self, candidate: socket.socket) -> None:
+    def _mark_disconnected(self, candidate: socket.socket) -> bool:
+        """Detach the socket if this operation still owns the active connection."""
         with self._lock:
-            if self._socket is candidate:
-                self._socket = None
-                self._channel = None
+            if self._socket is not candidate:
+                return False
+            self._socket = None
+            self._channel = None
         candidate.close()
+        return True
