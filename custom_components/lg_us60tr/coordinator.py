@@ -48,6 +48,7 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
         self._operation_lock = asyncio.Lock()
         self._shutting_down = False
         self._auto_reconnect = not entry.data.get(CONF_ON_DEMAND, False)
+        self._startup_connect_pending = not self._auto_reconnect
         self._client = SoundbarClient(
             LinuxRFCOMMTransport(self.address, DEFAULT_CHANNELS),
             listener=self._state_received,
@@ -73,6 +74,20 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
                     return state
                 async with bluez_lock(self.hass):
                     visible = await async_soundbar_visible(self.address)
+                if self._startup_connect_pending and visible is not None:
+                    self._startup_connect_pending = False
+                    if visible:
+                        try:
+                            state = await self.hass.async_add_executor_job(
+                                self._run_command, None
+                            )
+                        except (OSError, TimeoutError):
+                            _LOGGER.warning(
+                                "Could not connect to the soundbar at startup", exc_info=True
+                            )
+                        else:
+                            self.update_interval = UPDATE_INTERVAL
+                            return state
                 return replace(state, visible=visible)
         except (OSError, TimeoutError) as error:
             _LOGGER.warning("Soundbar refresh failed: %s", error, exc_info=True)
@@ -101,6 +116,7 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
     async def async_disconnect(self) -> None:
         """Release the session and leave reconnection to the user."""
         async with self._operation_lock:
+            self._startup_connect_pending = False
             state = await self.hass.async_add_executor_job(self._disconnect)
             self.update_interval = PRESENCE_INTERVAL
             self.async_set_updated_data(replace(state, visible=True))
@@ -139,6 +155,7 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
                 state = await self.hass.async_add_executor_job(
                     partial(self._run_command, method, *args)
                 )
+                self._startup_connect_pending = False
                 self.update_interval = UPDATE_INTERVAL
                 self.async_set_updated_data(state)
         except (OSError, TimeoutError) as error:

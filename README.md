@@ -51,7 +51,7 @@ También podés agregar manualmente el repositorio `https://github.com/ctripodi/
 3. Elegí la barra en la lista o escribí su dirección Bluetooth. Home Assistant intenta emparejarla si hace falta, la marca de confianza y verifica la sesión RFCOMM antes de guardarla.
 4. En el dispositivo, activá **Connected** para dejar abierto el canal de control. También podés abrirlo con una acción del reproductor, por ejemplo, seleccionando **Optical / HDMI ARC**.
 
-Las configuraciones nuevas buscan la barra aproximadamente una vez por minuto mientras el canal está cerrado. La búsqueda no abre RFCOMM. Los controles de niveles y modo nocturno requieren la sesión abierta. Si desactivás **Connected**, se libera el canal sin apagar la barra. Al abrir el canal, la integración intenta restaurar la entrada si detecta que la conexión la movió a Bluetooth. Las entradas existentes conservan su reconexión anterior al iniciar Core.
+Desde la v0.2.2, al cargar la integración se intenta abrir el canal automáticamente si la primera comprobación de presencia detecta la barra. Si la barra está apagada, la sesión queda cerrada. Las configuraciones bajo demanda buscan la barra aproximadamente una vez por minuto mientras el canal está cerrado. La búsqueda no abre RFCOMM. Los controles de niveles y modo nocturno requieren la sesión abierta. Si desactivás **Connected**, se libera el canal sin apagar la barra. Al abrir el canal, la integración intenta restaurar la entrada si detecta que la conexión la movió a Bluetooth. Las entradas existentes conservan su reconexión anterior al iniciar Core.
 
 ## Emparejamiento manual
 

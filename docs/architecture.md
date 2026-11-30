@@ -54,7 +54,7 @@ Se reutiliza el vínculo si BlueZ ya conoce la barra como emparejada. El agente 
 
 ## Sesión y estado
 
-- Una **entrada nueva** abre RFCOMM cuando se activa **Connected** o se ejecuta un comando del reproductor. Mientras el canal está cerrado, el coordinador consulta la presencia con una búsqueda BR/EDR aproximadamente cada **60 segundos**, con hasta **5 segundos** de espera de respuesta.
+- Una **entrada bajo demanda** intenta abrir RFCOMM al cargar si BlueZ detecta la barra encendida. Después abre el canal cuando se activa **Connected** o se ejecuta un comando del reproductor. Mientras el canal está cerrado, el coordinador consulta la presencia con una búsqueda BR/EDR aproximadamente cada **60 segundos**, con hasta **5 segundos** de espera de respuesta.
 - Con la sesión abierta, un hilo lector procesa los cambios que llegan de la barra. El coordinador también vuelve a consultar el estado cada **30 segundos**. Apagar **Connected** cierra el canal y permite que otra aplicación lo use.
 - Una **entrada anterior a la v0.2.0** conserva la reconexión automática al iniciar Core. Si se libera el canal con **Connected**, la reconexión automática se pausa durante esa sesión de Home Assistant.
 - Al abrir RFCOMM, algunas barras pueden saltar a Bluetooth. El cliente intenta restaurar la entrada cuando captura una entrada inicial conocida y luego observa ese salto. Si la primera entrada que recibió ya era Bluetooth, no tiene una entrada anterior confirmada para restaurar.
