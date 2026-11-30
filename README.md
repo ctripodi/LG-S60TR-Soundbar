@@ -19,13 +19,24 @@ El protocolo de control se probó con una **LG S60TR**, **Home Assistant Core 20
 
 Home Assistant leyó el modo de sonido y los niveles de los parlantes. La escritura de esos ajustes y la selección de las demás entradas requieren pruebas adicionales en la S60TR. El menú hereda opciones de otros modelos, entre ellas **HDMI In**. Para el puerto HDMI ARC de la S60TR, usá **Optical / HDMI ARC**. [Especificaciones de LG](https://gscs-manual.lge.com/PNZ/S60TRUSv4/English/content24.html)
 
+## Instalación
+
+### Home Assistant Marketplace
+
+[![Open marketplace repository on my HA](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ctripodi&repository=LG-S60TR-Soundbar&category=integration)
+
+1. En Home Assistant **2026.11 o posterior**, abrí el botón y elegí tu instancia. Aceptá agregar el repositorio personalizado si Marketplace te lo pide. Para este paso, tu instancia tiene que estar conectada a GitHub.
+2. En la ficha **LG S60TR Soundbar**, seleccioná **Instalar**. Si Marketplace te pide reiniciar Core, hacelo.
+3. Seguí los pasos de [configuración desde Home Assistant](#configuración-desde-home-assistant). Si ya tenés esta integración configurada, conservá la entrada existente.
+
+También podés agregar manualmente el repositorio `https://github.com/ctripodi/LG-S60TR-Soundbar` desde **Configuración → Marketplace**, con la categoría **Integración**. [Documentación oficial de Marketplace](https://www.home-assistant.io/integrations/marketplace)
+
 ## Requisitos
 
-- Home Assistant en Linux, con acceso a un adaptador Bluetooth que admita **BR/EDR**. La versión de Core verificada es **2026.11.3**.
-- BlueZ con acceso al adaptador. Comprobalo con `bluetoothctl list` desde el sistema que ejecuta Home Assistant.
-- Acceso de Home Assistant al bus del sistema de BlueZ. La consola de HAOS solo hace falta para diagnóstico o emparejamiento manual.
-
-La detección de la barra en el monitor Bluetooth de HA puede venir de un anuncio BLE. El control necesita que el adaptador local pueda abrir una conexión RFCOMM.
+- **Home Assistant sobre Linux**. Se verificó el protocolo con **Core 2026.11.3** en Home Assistant OS. El acceso directo mediante el botón usa **Marketplace**, disponible desde **2026.11**.
+- **BlueZ y un adaptador Bluetooth Classic (BR/EDR)** local en el equipo que ejecuta Home Assistant. En una VM, asigná el adaptador a la máquina invitada. Un proxy ESPHome retransmite BLE y no puede abrir el canal RFCOMM de esta barra.
+- **Acceso al bus D-Bus de sistema**. En Home Assistant Container, el host Linux debe ejecutar BlueZ y compartir el socket D-Bus con el contenedor. Confirmá desde el sistema que ejecuta Home Assistant que `bluetoothctl list` muestra el adaptador. [Requisitos Bluetooth de Home Assistant](https://www.home-assistant.io/integrations/bluetooth/#requirements-for-linux-systems)
+- La **barra encendida**, al alcance del adaptador. Para el primer emparejamiento, activá el modo Bluetooth en la barra. Si el escaneo falla, podés ingresar la MAC o usar el emparejamiento manual.
 
 ### Si usás Proxmox
 
@@ -71,7 +82,7 @@ Usá este procedimiento si BlueZ no completa el emparejamiento desde Home Assist
 
 La integración abre el canal de control cuando lo necesita. Para el uso normal, omití `bluetoothctl connect`, que puede intentar abrir también perfiles de audio.
 
-## Instalación con HACS
+## Instalación con HACS en versiones anteriores
 
 1. Abrí **HACS → ⋮ → Repositorios personalizados**.
 2. Agregá `https://github.com/ctripodi/LG-S60TR-Soundbar` con la categoría **Integración**.
@@ -80,7 +91,7 @@ La integración abre el canal de control cuando lo necesita. Para el uso normal,
 
 HACS y la instalación manual usan el mismo dominio, `lg_us60tr`. Si ya tenés configurada esta adaptación, descargala sobre la copia manual y conservá la entrada existente. Si instalaste el componente original, ambos repositorios administran la misma carpeta, así que dejá solo este repositorio en HACS.
 
-La integración se distribuye como repositorio personalizado. [Cómo agregar repositorios personalizados](https://www.hacs.xyz/docs/faq/custom_repositories/)
+En HACS, agregá la integración como repositorio personalizado. [Cómo agregar repositorios personalizados](https://www.hacs.xyz/docs/faq/custom_repositories/)
 
 ## Instalación manual
 
@@ -97,6 +108,10 @@ La integración se distribuye como repositorio personalizado. [Cómo agregar rep
 | La integración devuelve `Connection refused` | Confirmá el vínculo BR/EDR, que la barra esté encendida y que otra app no esté usando el canal de control. En la S60TR probada, SDP anuncia **Serial Port** en el canal **6**. |
 | ARC cambia en la barra pero HA reporta un timeout | Verificá que la copia instalada incluya el código de confirmación `0xC3` en `core/state.py` y que Core se haya reiniciado después de copiarla. |
 | La entidad aparece como no disponible | Revisá **Configuración → Sistema → Registros** y buscá `custom_components.lg_us60tr`. Antes de compartir un diagnóstico, ocultá las direcciones Bluetooth. |
+
+## Arquitectura
+
+[Cómo la integración descubre, empareja y controla la S60TR](docs/architecture.md)
 
 ## Procedencia y actualizaciones
 
