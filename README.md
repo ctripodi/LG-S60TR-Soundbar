@@ -59,11 +59,22 @@ La detección de la barra en el monitor Bluetooth de HA puede venir de un anunci
 
 La integración abre el canal de control cuando lo necesita. Para el uso normal, omití `bluetoothctl connect`, que puede intentar abrir también perfiles de audio.
 
+## Instalación con HACS
+
+1. Abrí **HACS → ⋮ → Repositorios personalizados**.
+2. Agregá `https://github.com/ctripodi/LG-S60TR-Soundbar` con la categoría **Integración**.
+3. Buscá **LG S60TR Soundbar**, descargala y reiniciá Home Assistant Core.
+4. Si todavía hace falta, [emparejá la barra](#emparejamiento-con-la-barra). Luego agregá **LG S60TR Soundbar** en **Configuración → Dispositivos y servicios** e ingresá su dirección Bluetooth.
+
+HACS y la instalación manual usan el mismo dominio, `lg_us60tr`. Si ya tenés configurada esta adaptación, descargala sobre la copia manual y conservá la entrada existente. Si instalaste el componente original, ambos repositorios administran la misma carpeta, así que dejá solo este repositorio en HACS.
+
+La integración se distribuye como repositorio personalizado. [Cómo agregar repositorios personalizados](https://www.hacs.xyz/docs/faq/custom_repositories/)
+
 ## Instalación manual
 
 1. Descargá y extraé el ZIP de la versión. Copiá la carpeta `custom_components/lg_us60tr` del ZIP a `/config/custom_components/`. El manifiesto debe quedar en `/config/custom_components/lg_us60tr/manifest.json`.
 2. Reiniciá **Home Assistant Core**.
-3. En **Configuración → Dispositivos y servicios → Añadir integración**, buscá **LG US60TR Soundbar** e ingresá la dirección Bluetooth anotada. El dispositivo aparecerá como **LG S60TR Soundbar**.
+3. En **Configuración → Dispositivos y servicios → Añadir integración**, buscá **LG S60TR Soundbar** (o **LG US60TR Soundbar** en el ZIP histórico) e ingresá la dirección Bluetooth anotada. El dispositivo aparecerá como **LG S60TR Soundbar**.
 4. Abrí el dispositivo y probá leer el volumen. Para usar el audio del televisor por ARC, elegí **Optical / HDMI ARC** en el selector de fuente.
 
 ## Solución de problemas
@@ -84,6 +95,6 @@ Esta adaptación parte de [dynamite-bud/lg-us60tr en la revisión `ad552e9`](htt
 - Identifica el dispositivo como **LG S60TR**.
 - Reconoce `0xC3` como confirmación de **Optical / HDMI ARC** y conserva `0xD0`.
 
-La etiqueta `v0.1.0-s60tr.1` identifica esta adaptación. El manifiesto conserva la versión base `0.1.0`. Antes de actualizar desde el proyecto original, revisá el parche para conservar los cambios de la S60TR.
+La etiqueta `v0.1.0-s60tr.1` identifica esta adaptación. La versión `0.1.1` añade el empaquetado para HACS y conserva el protocolo de la versión probada. Antes de actualizar desde el proyecto original, revisá el parche para conservar los cambios de la S60TR.
 
 [Licencia MIT de este repositorio](LICENSE) · [Licencia MIT del componente original](LICENSE.upstream)
