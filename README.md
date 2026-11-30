@@ -33,6 +33,8 @@ También podés agregar manualmente el repositorio `https://github.com/ctripodi/
 
 El botón de silencio lleva el volumen a 0. Al desactivarlo, recupera el nivel previo durante la misma ejecución de Core. Si no hay un nivel guardado, vuelve a 1. El deslizador y la acción `media_player.volume_set` siguen disponibles.
 
+**Prueba en Home Assistant con la v0.2.3.** Con la barra física, mute bajó el volumen de **6 % a 0 %** y al desactivarlo volvió al **6 %**. En la tarjeta nativa, **−** bajó de 6 % a 0 % y **+** subió de 0 % a 5 %. Finalmente, `media_player.volume_set` devolvió la barra al **6 %** original.
+
 ## Requisitos
 
 - **Home Assistant sobre Linux**. Se verificó el protocolo con **Core 2026.11.3** en Home Assistant OS. El acceso directo mediante el botón usa **Marketplace**, disponible desde **2026.11**.
