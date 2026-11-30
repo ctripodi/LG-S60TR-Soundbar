@@ -130,6 +130,9 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
     async def async_set_volume(self, volume: int) -> None:
         await self._async_command("set_volume", volume)
 
+    async def async_set_muted(self, muted: bool) -> None:
+        await self._async_command("set_muted", muted)
+
     async def async_set_input_source(self, source: InputSource | str) -> None:
         await self._async_command("set_input_source", source)
 

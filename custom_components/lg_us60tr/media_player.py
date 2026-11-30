@@ -32,6 +32,7 @@ class LGUS60TRMediaPlayer(LGUS60TREntity, MediaPlayerEntity):
     _attr_name = None
     _attr_supported_features = (
         MediaPlayerEntityFeature.VOLUME_SET
+        | MediaPlayerEntityFeature.VOLUME_MUTE
         | MediaPlayerEntityFeature.SELECT_SOURCE
         | MediaPlayerEntityFeature.SELECT_SOUND_MODE
     )
@@ -85,6 +86,16 @@ class LGUS60TRMediaPlayer(LGUS60TREntity, MediaPlayerEntity):
     async def async_set_volume_level(self, volume: float) -> None:
         level = round(max(0.0, min(1.0, volume)) * 100)
         await self.coordinator.async_set_volume(level)
+
+    @property
+    @override
+    def is_volume_muted(self) -> bool | None:
+        data = self.coordinator.data
+        return None if data is None or data.volume is None else data.volume == 0
+
+    @override
+    async def async_mute_volume(self, mute: bool) -> None:
+        await self.coordinator.async_set_muted(mute)
 
     @override
     async def async_select_source(self, source: str) -> None:

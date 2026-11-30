@@ -10,7 +10,7 @@ El protocolo de control se probó con una **LG S60TR**, **Home Assistant Core 20
 
 | Entidad | Funciones |
 | --- | --- |
-| Reproductor multimedia | Volumen 0–100, selección de entrada y modo de sonido |
+| Reproductor multimedia | Volumen 0–100, silencio, selección de entrada y modo de sonido |
 | Woofer level | Nivel del subwoofer, de −15 a +6 |
 | Center level | Nivel del canal central, de −6 a +6 |
 | Rear level | Nivel de los canales traseros, de −6 a +6 |
@@ -30,6 +30,8 @@ Home Assistant leyó el modo de sonido y los niveles de los parlantes. La escrit
 3. Seguí los pasos de [configuración desde Home Assistant](#configuración-desde-home-assistant). Si ya tenés esta integración configurada, conservá la entrada existente.
 
 También podés agregar manualmente el repositorio `https://github.com/ctripodi/LG-S60TR-Soundbar` desde **Configuración → Marketplace**, con la categoría **Integración**. [Documentación oficial de Marketplace](https://www.home-assistant.io/integrations/marketplace)
+
+El botón de silencio lleva el volumen a 0. Al desactivarlo, recupera el nivel previo durante la misma ejecución de Core. Si no hay un nivel guardado, vuelve a 1. El deslizador y la acción `media_player.volume_set` siguen disponibles.
 
 ## Requisitos
 

@@ -60,6 +60,7 @@ class SoundbarClient:
         self._reader: threading.Thread | None = None
         self._reader_error: BaseException | None = None
         self._initial_source: InputSource | None = None
+        self._volume_before_mute: int | None = None
 
     @property
     def state(self) -> SoundbarState:
@@ -205,6 +206,23 @@ class SoundbarClient:
             timeout,
         )
         return self.state
+
+    def set_muted(self, muted: bool, timeout: float = 3.0) -> SoundbarState:
+        """Silence via volume zero and restore the previous level on unmute."""
+        state = self.state
+        volume = state.volume
+        if volume is None:
+            raise CommandTimeoutError("Soundbar did not report its volume")
+        if muted and volume > 0:
+            state = self.set_volume(0, timeout=timeout)
+            with self._condition:
+                if self._state.volume == 0:
+                    self._volume_before_mute = volume
+        elif not muted and volume == 0:
+            with self._condition:
+                previous = self._volume_before_mute
+            state = self.set_volume(previous or 1, timeout=timeout)
+        return state
 
     def set_sound_mode(
         self, mode: SoundMode | str, timeout: float = 3.0
@@ -415,6 +433,8 @@ class SoundbarClient:
             changed = new_state != self._state
             if changed:
                 self._state = new_state
+                if new_state.volume is not None and new_state.volume > 0:
+                    self._volume_before_mute = None
                 listener = self._listener
             self._condition.notify_all()
         if changed:
