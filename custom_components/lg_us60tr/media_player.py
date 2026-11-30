@@ -43,9 +43,20 @@ class LGUS60TRMediaPlayer(LGUS60TREntity, MediaPlayerEntity):
 
     @property
     @override
-    def state(self) -> MediaPlayerState:
-        """Return the soundbar state while its control channel is connected."""
-        return MediaPlayerState.ON
+    def available(self) -> bool:
+        return self.coordinator.data is not None
+
+    @property
+    @override
+    def state(self) -> MediaPlayerState | None:
+        data = self.coordinator.data
+        if data is None:
+            return None
+        if data.connected or data.visible:
+            return MediaPlayerState.ON
+        if data.visible is False:
+            return MediaPlayerState.OFF
+        return None
 
     @property
     @override

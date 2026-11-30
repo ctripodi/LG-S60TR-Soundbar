@@ -10,6 +10,8 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/ctripodi/LG-S60TR-Soundbar/issues",
-  "requirements": [],
-  "version": "0.1.2"
+  "requirements": [
+    "bluetooth-classic==0.9.1"
+  ],
+  "version": "0.2.0"
 }

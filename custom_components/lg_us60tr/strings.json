@@ -2,20 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to the soundbar",
-        "description": "Pair the soundbar with the Home Assistant host first, then enter its Bluetooth address.",
+        "title": "Find your LG soundbar",
+        "description": "Turn on the soundbar. If it has never been paired, press Bluetooth pairing until both LEDs blink white. Then start the Classic Bluetooth scan."
+      },
+      "choose": {
+        "title": "Select a soundbar",
+        "description": "Choose a soundbar. If it was not found in the scan, enter its Bluetooth address manually.",
         "data": {
           "address": "Bluetooth address"
         }
+      },
+      "retry": {
+        "title": "Try the connection again",
+        "description": "Make sure the soundbar is on and no phone is using its Bluetooth connection. For a new pairing, press Bluetooth pairing again before retrying."
       }
     },
     "error": {
       "cannot_connect": "Unable to open the soundbar control channel. Confirm it is powered on, paired with this Home Assistant host, and not connected to another ThinQ controller.",
       "invalid_address": "Enter a valid 12-digit Bluetooth address.",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "pairing_failed": "Could not pair with the soundbar. Check pairing mode or pair it manually with BlueZ and retry."
     },
     "abort": {
       "already_configured": "This soundbar is already configured."
+    },
+    "progress": {
+      "scanning": "Looking for LG soundbars over Bluetooth Classic…",
+      "connecting": "Pairing if needed and checking the soundbar control connection…"
     }
   },
   "entity": {
@@ -33,6 +46,9 @@
     "switch": {
       "night_mode": {
         "name": "Night mode"
+      },
+      "connected": {
+        "name": "Connected"
       }
     }
   }

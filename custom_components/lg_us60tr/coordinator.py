@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+from dataclasses import replace
 import logging
 import threading
 from functools import partial
@@ -11,11 +13,14 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .bluetooth_setup import async_soundbar_visible, bluez_lock
 from .const import (
     COMMAND_TIMEOUT,
+    CONF_ON_DEMAND,
     CONNECT_TIMEOUT,
     DEFAULT_CHANNELS,
     DOMAIN,
+    PRESENCE_INTERVAL,
     UPDATE_INTERVAL,
 )
 from .core import InputSource, SoundbarClient, SoundbarState, SoundMode
@@ -33,12 +38,16 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=UPDATE_INTERVAL,
+            update_interval=(
+                PRESENCE_INTERVAL if entry.data.get(CONF_ON_DEMAND) else UPDATE_INTERVAL
+            ),
             always_update=False,
         )
         self.address: str = entry.data[CONF_ADDRESS]
         self._io_lock = threading.Lock()
+        self._operation_lock = asyncio.Lock()
         self._shutting_down = False
+        self._auto_reconnect = not entry.data.get(CONF_ON_DEMAND, False)
         self._client = SoundbarClient(
             LinuxRFCOMMTransport(self.address, DEFAULT_CHANNELS),
             listener=self._state_received,
@@ -57,7 +66,14 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
     async def _async_update_data(self) -> SoundbarState:
         _LOGGER.debug("Refreshing soundbar state")
         try:
-            return await self.hass.async_add_executor_job(self._refresh)
+            async with self._operation_lock:
+                state = await self.hass.async_add_executor_job(self._refresh)
+                self.update_interval = UPDATE_INTERVAL if state.connected else PRESENCE_INTERVAL
+                if state.connected:
+                    return state
+                async with bluez_lock(self.hass):
+                    visible = await async_soundbar_visible(self.address)
+                return replace(state, visible=visible)
         except (OSError, TimeoutError) as error:
             _LOGGER.warning("Soundbar refresh failed: %s", error, exc_info=True)
             raise UpdateFailed(
@@ -70,12 +86,30 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
                 if self._client.state.connected:
                     _LOGGER.debug("Querying state on the existing RFCOMM connection")
                     return self._client.query_state(timeout=COMMAND_TIMEOUT)
-                _LOGGER.info("Opening RFCOMM connection to soundbar %s", self.address)
-                return self._client.connect(timeout=CONNECT_TIMEOUT)
+                if not self._auto_reconnect:
+                    return self._client.state
+                return self._client.connect(timeout=CONNECT_TIMEOUT, keep_input=True)
             except (OSError, TimeoutError):
                 _LOGGER.debug("Closing failed RFCOMM session", exc_info=True)
                 self._client.close()
                 raise
+
+    async def async_connect(self) -> None:
+        """Open the control session on request."""
+        await self._async_command(None)
+
+    async def async_disconnect(self) -> None:
+        """Release the session and leave reconnection to the user."""
+        async with self._operation_lock:
+            state = await self.hass.async_add_executor_job(self._disconnect)
+            self.update_interval = PRESENCE_INTERVAL
+            self.async_set_updated_data(replace(state, visible=True))
+
+    def _disconnect(self) -> SoundbarState:
+        with self._io_lock:
+            self._auto_reconnect = False
+            self._client.close()
+            return self._client.state
 
     async def async_set_volume(self, volume: int) -> None:
         await self._async_command("set_volume", volume)
@@ -98,26 +132,32 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
     async def async_set_night_mode(self, enabled: bool) -> None:
         await self._async_command("set_night_mode", enabled)
 
-    async def _async_command(self, method: str, *args: Any) -> None:
+    async def _async_command(self, method: str | None, *args: Any) -> None:
         _LOGGER.debug("Running soundbar command %s with arguments %r", method, args)
         try:
-            state = await self.hass.async_add_executor_job(
-                partial(self._run_command, method, *args)
-            )
+            async with self._operation_lock:
+                state = await self.hass.async_add_executor_job(
+                    partial(self._run_command, method, *args)
+                )
+                self.update_interval = UPDATE_INTERVAL
+                self.async_set_updated_data(state)
         except (OSError, TimeoutError) as error:
             _LOGGER.exception("Soundbar command %s failed", method)
             self.async_set_update_error(error)
             raise HomeAssistantError(
                 f"Unable to send command to {self.address}: {error}"
             ) from error
-        self.async_set_updated_data(state)
-        _LOGGER.info("Soundbar command %s completed", method)
+        _LOGGER.info("Soundbar command %s completed", method or "connect")
 
-    def _run_command(self, method: str, *args: Any) -> SoundbarState:
+    def _run_command(self, method: str | None, *args: Any) -> SoundbarState:
         with self._io_lock:
             try:
                 if not self._client.state.connected:
-                    self._client.connect(timeout=CONNECT_TIMEOUT)
+                    self._client.connect(
+                        timeout=CONNECT_TIMEOUT, keep_input=method != "set_input_source"
+                    )
+                if method is None:
+                    return self._client.state
                 command = getattr(self._client, method)
                 return command(*args, timeout=COMMAND_TIMEOUT)
             except (OSError, TimeoutError):
@@ -137,7 +177,8 @@ class LGUS60TRCoordinator(DataUpdateCoordinator[SoundbarState]):
     async def async_shutdown(self) -> None:
         _LOGGER.info("Shutting down LG US60TR coordinator")
         self._shutting_down = True
-        await self.hass.async_add_executor_job(self._close)
+        async with self._operation_lock:
+            await self.hass.async_add_executor_job(self._close)
 
     def _close(self) -> None:
         with self._io_lock:
@@ -149,7 +190,7 @@ def probe_soundbar(address: str) -> SoundbarState:
     _LOGGER.info("Probing soundbar %s over RFCOMM", address)
     client = SoundbarClient(LinuxRFCOMMTransport(address, DEFAULT_CHANNELS))
     try:
-        state = client.connect(timeout=CONNECT_TIMEOUT)
+        state = client.connect(timeout=CONNECT_TIMEOUT, keep_input=True)
         _LOGGER.info("Soundbar %s RFCOMM probe succeeded", address)
         return state
     finally:

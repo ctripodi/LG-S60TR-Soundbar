@@ -2,11 +2,11 @@
 
 Integración personalizada para controlar una barra **LG S60TR** desde Home Assistant por **Bluetooth clásico (RFCOMM/SPP)**. El control funciona de forma local y no necesita una cuenta de LG ni mantener ThinQ abierta.
 
-[Descargar la versión verificada v0.1.0-s60tr.1](https://github.com/ctripodi/LG-S60TR-Soundbar/archive/refs/tags/v0.1.0-s60tr.1.zip)
+[Descargar la última release](https://github.com/ctripodi/LG-S60TR-Soundbar/releases/latest)
 
 ## Compatibilidad y estado
 
-La versión se probó con una **LG S60TR**, **Home Assistant Core 2026.11.3** sobre **Home Assistant OS** en una VM de **Proxmox**, y un adaptador **Intel AX211** asignado a la VM por USB. Se verificaron el emparejamiento, la lectura de estado, el cambio de volumen y la selección de **Optical / HDMI ARC** desde Home Assistant.
+El protocolo de control se probó con una **LG S60TR**, **Home Assistant Core 2026.11.3** sobre **Home Assistant OS** en una VM de **Proxmox**, y un adaptador **Intel AX211** asignado a la VM por USB. Se verificaron el emparejamiento, la lectura de estado, el cambio de volumen y la selección de **Optical / HDMI ARC** desde Home Assistant.
 
 | Entidad | Funciones |
 | --- | --- |
@@ -15,6 +15,7 @@ La versión se probó con una **LG S60TR**, **Home Assistant Core 2026.11.3** so
 | Center level | Nivel del canal central, de −6 a +6 |
 | Rear level | Nivel de los canales traseros, de −6 a +6 |
 | Night mode | Interruptor de modo nocturno |
+| Connected | Abre o libera la conexión de control Bluetooth |
 
 Home Assistant leyó el modo de sonido y los niveles de los parlantes. La escritura de esos ajustes y la selección de las demás entradas requieren pruebas adicionales en la S60TR. El menú hereda opciones de otros modelos, entre ellas **HDMI In**. Para el puerto HDMI ARC de la S60TR, usá **Optical / HDMI ARC**. [Especificaciones de LG](https://gscs-manual.lge.com/PNZ/S60TRUSv4/English/content24.html)
 
@@ -22,7 +23,7 @@ Home Assistant leyó el modo de sonido y los niveles de los parlantes. La escrit
 
 - Home Assistant en Linux, con acceso a un adaptador Bluetooth que admita **BR/EDR**. La versión de Core verificada es **2026.11.3**.
 - BlueZ con acceso al adaptador. Comprobalo con `bluetoothctl list` desde el sistema que ejecuta Home Assistant.
-- Acceso a la consola de ese sistema para emparejar la barra, y acceso de escritura a la carpeta de configuración de Home Assistant.
+- Acceso de Home Assistant al bus del sistema de BlueZ. La consola de HAOS solo hace falta para diagnóstico o emparejamiento manual.
 
 La detección de la barra en el monitor Bluetooth de HA puede venir de un anuncio BLE. El control necesita que el adaptador local pueda abrir una conexión RFCOMM.
 
@@ -32,7 +33,18 @@ La detección de la barra en el monitor Bluetooth de HA puede venir de un anunci
 2. En el hardware de la VM de HAOS, agregá el adaptador como **USB Device**. En la instalación probada funcionó **Use USB Port** con el puerto físico del adaptador. Identificá el puerto en tu propio nodo.
 3. En la consola de HAOS, ejecutá `bluetoothctl list` y `bluetoothctl show`. Antes de seguir, verificá que aparezca el controlador local y que indique `Powered: yes`.
 
-## Emparejamiento con la barra
+## Configuración desde Home Assistant
+
+1. Encendé la barra. Si aún no está emparejada, pulsá el botón Bluetooth del control hasta que los dos LED parpadeen en blanco. Cerrá ThinQ si está conectada a la barra. [Manual de LG](https://gscs-manual.lge.com/PNZ/COV37836329/English/content23.html)
+2. En **Configuración → Dispositivos y servicios → Añadir integración**, buscá **LG S60TR Soundbar** e iniciá la búsqueda.
+3. Elegí la barra en la lista o escribí su dirección Bluetooth. Home Assistant intenta emparejarla si hace falta, la marca de confianza y verifica la sesión RFCOMM antes de guardarla.
+4. En el dispositivo, activá **Connected** para dejar abierto el canal de control. También podés abrirlo con una acción del reproductor, por ejemplo, seleccionando **Optical / HDMI ARC**.
+
+Las configuraciones nuevas buscan la barra aproximadamente una vez por minuto mientras el canal está cerrado. La búsqueda no abre RFCOMM. Los controles de niveles y modo nocturno requieren la sesión abierta. Si desactivás **Connected**, se libera el canal sin apagar la barra. Al abrir el canal, la integración intenta restaurar la entrada si detecta que la conexión la movió a Bluetooth. Las entradas existentes conservan su reconexión anterior al iniciar Core.
+
+## Emparejamiento manual
+
+Usá este procedimiento si BlueZ no completa el emparejamiento desde Home Assistant. Después de emparejar, volvé al flujo de configuración y elegí la barra o ingresá su dirección.
 
 1. Encendé la barra y pulsá el botón de emparejamiento Bluetooth del control remoto. Los dos LED parpadean en blanco. Si ThinQ está conectada desde el teléfono, cerrala durante la prueba. [Manual de LG](https://gscs-manual.lge.com/PNZ/COV37836329/English/content23.html)
 2. Desde la consola del sistema de Home Assistant, abrí `bluetoothctl` y ejecutá estos comandos. Esperá a que aparezca **LG S60TR(XX)** y anotá su dirección.
@@ -64,7 +76,7 @@ La integración abre el canal de control cuando lo necesita. Para el uso normal,
 1. Abrí **HACS → ⋮ → Repositorios personalizados**.
 2. Agregá `https://github.com/ctripodi/LG-S60TR-Soundbar` con la categoría **Integración**.
 3. Buscá **LG S60TR Soundbar**, descargala y reiniciá Home Assistant Core.
-4. Si todavía hace falta, [emparejá la barra](#emparejamiento-con-la-barra). Luego agregá **LG S60TR Soundbar** en **Configuración → Dispositivos y servicios** e ingresá su dirección Bluetooth.
+4. Seguí los pasos de [configuración desde Home Assistant](#configuración-desde-home-assistant).
 
 HACS y la instalación manual usan el mismo dominio, `lg_us60tr`. Si ya tenés configurada esta adaptación, descargala sobre la copia manual y conservá la entrada existente. Si instalaste el componente original, ambos repositorios administran la misma carpeta, así que dejá solo este repositorio en HACS.
 
@@ -74,8 +86,7 @@ La integración se distribuye como repositorio personalizado. [Cómo agregar rep
 
 1. Descargá y extraé el ZIP de la versión. Copiá la carpeta `custom_components/lg_us60tr` del ZIP a `/config/custom_components/`. El manifiesto debe quedar en `/config/custom_components/lg_us60tr/manifest.json`.
 2. Reiniciá **Home Assistant Core**.
-3. En **Configuración → Dispositivos y servicios → Añadir integración**, buscá **LG S60TR Soundbar** (o **LG US60TR Soundbar** en el ZIP histórico) e ingresá la dirección Bluetooth anotada. El dispositivo aparecerá como **LG S60TR Soundbar**.
-4. Abrí el dispositivo y probá leer el volumen. Para usar el audio del televisor por ARC, elegí **Optical / HDMI ARC** en el selector de fuente.
+3. Seguí los pasos de [configuración desde Home Assistant](#configuración-desde-home-assistant).
 
 ## Solución de problemas
 
@@ -95,6 +106,6 @@ Esta adaptación parte de [dynamite-bud/lg-us60tr en la revisión `ad552e9`](htt
 - Identifica el dispositivo como **LG S60TR**.
 - Reconoce `0xC3` como confirmación de **Optical / HDMI ARC** y conserva `0xD0`.
 
-La etiqueta `v0.1.0-s60tr.1` identifica esta adaptación. La versión `0.1.1` añade el empaquetado para HACS y conserva el protocolo de la versión probada. Antes de actualizar desde el proyecto original, revisá el parche para conservar los cambios de la S60TR.
+La etiqueta `v0.1.0-s60tr.1` identifica esta adaptación. La versión `0.2.0` añade búsqueda, emparejamiento y control de la sesión desde Home Assistant. La experiencia de configuración se basa en [jeverley/ha-lg-soundbar-bluetooth](https://github.com/jeverley/ha-lg-soundbar-bluetooth/tree/1d7b4fe2f7c9a89fc1b2ca52c63d9aeafcfce450) y usa su biblioteca [bluetooth-classic](https://github.com/jeverley/bluetooth-classic) para hablar con BlueZ. Antes de actualizar desde el proyecto original, revisá el parche para conservar los cambios de la S60TR.
 
 [Licencia MIT de este repositorio](LICENSE) · [Licencia MIT del componente original](LICENSE.upstream)

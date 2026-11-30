@@ -90,6 +90,7 @@ SOUND_MODES_BY_DISPLAY_NAME = {mode.label.upper(): mode for mode in SoundMode}
 @dataclass(frozen=True, slots=True)
 class SoundbarState:
     connected: bool = False
+    visible: bool | None = None
     input_source: InputSource | None = None
     volume: int | None = None
     sound_mode: SoundMode | None = None

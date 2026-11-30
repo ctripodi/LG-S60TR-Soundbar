@@ -16,7 +16,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the soundbar switch entities."""
-    async_add_entities([LGUS60TRNightModeSwitch(entry)])
+    async_add_entities([LGUS60TRNightModeSwitch(entry), LGUS60TRConnectionSwitch(entry)])
 
 
 class LGUS60TRNightModeSwitch(LGUS60TREntity, SwitchEntity):
@@ -39,3 +39,30 @@ class LGUS60TRNightModeSwitch(LGUS60TREntity, SwitchEntity):
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_set_night_mode(False)
+
+
+class LGUS60TRConnectionSwitch(LGUS60TREntity, SwitchEntity):
+    """Open or release the RFCOMM connection."""
+
+    _attr_translation_key = "connected"
+
+    def __init__(self, entry: LGUS60TRConfigEntry) -> None:
+        super().__init__(entry, "connected")
+
+    @property
+    @override
+    def available(self) -> bool:
+        return True
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        return bool(self.coordinator.data and self.coordinator.data.connected)
+
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_connect()
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_disconnect()

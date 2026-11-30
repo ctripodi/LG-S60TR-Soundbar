@@ -59,6 +59,7 @@ class SoundbarClient:
         self._reader_stop = threading.Event()
         self._reader: threading.Thread | None = None
         self._reader_error: BaseException | None = None
+        self._initial_source: InputSource | None = None
 
     @property
     def state(self) -> SoundbarState:
@@ -69,10 +70,12 @@ class SoundbarClient:
     def channel(self) -> int | None:
         return self._transport.channel
 
-    def connect(self, timeout: float = 5.0) -> SoundbarState:
+    def connect(self, timeout: float = 5.0, *, keep_input: bool = False) -> SoundbarState:
         _LOGGER.debug("Starting soundbar protocol session")
         self._transport.connect(timeout=timeout)
-        self._set_state(connected=True)
+        self._parser = FrameParser()
+        self._initial_source = None
+        self._set_state(connected=True, active_prefix=None, input_source=None)
         self._reader_stop.clear()
         self._reader_error = None
         self._reader = threading.Thread(
@@ -92,6 +95,17 @@ class SoundbarClient:
             self._wait_for(lambda state: state.active_prefix is not None, timeout)
             self.send_frame(SESSION_READY)
             state = self.query_state(timeout=timeout)
+            original = self._initial_source
+            if (
+                keep_input
+                and state.input_source is InputSource.BLUETOOTH
+                and original not in (None, InputSource.BLUETOOTH)
+            ):
+                try:
+                    state = self.set_input_source(original)
+                except CommandTimeoutError:
+                    _LOGGER.warning("Soundbar did not confirm restoration of %s", original.label)
+                    state = self.state
             _LOGGER.info(
                 "Soundbar protocol session ready on RFCOMM channel %s", self.channel
             )
@@ -326,6 +340,8 @@ class SoundbarClient:
         if frame.command == 0x000B and len(payload) == 1:
             active_prefix = payload[0]
             input_source = InputSource.from_active_prefix(active_prefix)
+            if self._initial_source is None and input_source is not None:
+                self._initial_source = input_source
             updates["active_prefix"] = active_prefix
             updates["input_source"] = input_source
             observed.add("prefix")
